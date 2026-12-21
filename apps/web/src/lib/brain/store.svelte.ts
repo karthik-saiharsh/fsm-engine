@@ -242,8 +242,8 @@ class Project {
          * If the editor is in add mode, then add a new state
          */
         if (this.current_mode === DockModes.ADD) {
-            // get the mouse click position
-            const mouse = e.target.getStage()?.getPointerPosition();
+            // get the mouse click position in canvas coordinates (accounts for pan/zoom)
+            const mouse = e.target.getStage()?.getRelativePointerPosition();
             if (!mouse) return;
 
             // Add New Node to Store
@@ -264,6 +264,8 @@ class Project {
     /** What should be done when a Node is Clicked ? */
     onNodeClick(e: KonvaMouseEvent, id: number) {
         e.evt.preventDefault();
+
+        if (this.current_mode === DockModes.PAN) return;
 
         const isLeftClick = e.evt.button === 0;
 
@@ -304,6 +306,8 @@ class Project {
 
     /** What should be done when a Transition is Clicked ? */
     onTransitionClick(e: KonvaMouseEvent, id: number) {
+        if (this.current_mode === DockModes.PAN) return;
+
         if (this.current_mode === DockModes.REMOVE && e.evt.button === 0) {
             // Delete this transition
             this.engine.deleteTransition(id);
