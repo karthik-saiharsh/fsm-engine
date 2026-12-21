@@ -7,7 +7,7 @@
 -->
 
 <script lang="ts">
-    import { Plus, Minus, Cable, ZoomIn, ZoomOut } from "@lucide/svelte";
+    import { Plus, Minus, Cable, Hand, ZoomIn, ZoomOut } from "@lucide/svelte";
     import Button from "./ui/button/button.svelte";
     import { DockModes } from "../brain/types";
     import ProjectClass from "../brain/store.svelte";
@@ -28,6 +28,12 @@
         mode?: DockModes;
         onClick: () => void;
     }[] = [
+        {
+            name: "Pan",
+            icon: Hand,
+            mode: DockModes.PAN,
+            onClick: () => handleModeChange(DockModes.PAN),
+        },
         {
             name: "Add",
             icon: Plus,

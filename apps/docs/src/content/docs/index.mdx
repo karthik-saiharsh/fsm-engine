@@ -1,40 +1,43 @@
 ---
-title: Welcome to Starlight
-description: Get started building your docs site with Starlight.
-template: splash # Remove or comment out this line to display the site sidebar on this page.
+title: FSM Engine
+description: A visual, interactive toolkit and headless TypeScript library for building, simulating, and analyzing Finite State Machines.
+template: splash
 hero:
-  tagline: Congrats on setting up a new Starlight project!
-  image:
-    file: ../../assets/houston.webp
+  tagline: Design, simulate, minimize, and convert Finite State Machines — in your browser or programmatically in TypeScript.
   actions:
-    - text: Example Guide
-      link: /guides/example/
+    - text: Get Started
+      link: /getting-started/overview/
       icon: right-arrow
-    - text: Read the Starlight docs
-      link: https://starlight.astro.build
+    - text: Engine API Reference
+      link: /reference/fsm-engine/
+      icon: document
+      variant: secondary
+    - text: Try it Live
+      link: https://fsm-engine-v3.vercel.app
       icon: external
       variant: minimal
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-## Next steps
+## What's built so far
 
 <CardGrid stagger>
-	<Card title="Update content" icon="pencil">
-		Edit `src/content/docs/index.mdx` to see this page change.
+	<Card title="Interactive Canvas Editor" icon="pencil">
+		Build state diagrams on a Konva-powered canvas with zoom, drag-to-reposition,
+		self-loops, custom state colors, and one-click Dagre auto layout.
 	</Card>
-	<Card title="Change page layout" icon="document">
-		Delete `template: splash` in `src/content/docs/index.mdx` to display a
-		sidebar on this page.
+	<Card title="Headless TypeScript Engine" icon="rocket">
+		Use `@fsm/engine` independently in Bun, Node.js, or Deno with zero DOM
+		dependencies — complete with `FSMEngine` and `DFA` classes.
 	</Card>
-	<Card title="Add new content" icon="add-document">
-		Add Markdown or MDX files to `src/content/docs` to create new pages.
+	<Card title="DFA Analysis & Regex" icon="approve-check">
+		Enforce determinism, validate strings with step-by-step path tracing,
+		minimize DFAs via partition refinement, and convert between DFAs and
+		regular expressions.
 	</Card>
-	<Card title="Configure your site" icon="setting">
-		Edit your `sidebar` and other config in `astro.config.mjs`.
-	</Card>
-	<Card title="Read the docs" icon="open-book">
-		Learn more in [the Starlight Docs](https://starlight.astro.build/).
+	<Card title="Portable Export & Tables" icon="document">
+		Save and load `.fsm` JSON projects, export diagrams as PNG (1x, 2x, 3x),
+		and generate or download transition tables as CSV.
 	</Card>
 </CardGrid>

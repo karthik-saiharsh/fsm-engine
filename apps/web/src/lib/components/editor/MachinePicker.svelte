@@ -57,8 +57,12 @@
     ];
 
     let open = $state(false);
-    let value = $state("FREESTYLE");
     let triggerRef = $state<HTMLButtonElement>(null!);
+
+    const value = $derived(
+        frameworks.find((f) => f.typ === ProjectClass.project_details.type)
+            ?.value ?? "FREESTYLE"
+    );
 
     const selectedValue = $derived(
         frameworks.find((f) => f.value === value)?.label
@@ -77,13 +81,10 @@
         if (!framework.available) {
             secondary_stores.openAlert(
                 "info",
-                "Only DFA mode is available for now. I am working on implementing the other machines as well. Hang on, give me some time."
+                "Only Free Style and DFA modes are available for now. I am working on implementing the other machines as well. Hang on, give me some time."
             );
             return;
         }
-
-        // Set new value
-        value = framework.value;
 
         // Call the backend to change Machine Type
         ProjectClass.changeProjectType(framework.typ ?? EngineTypes.FREE);

@@ -53,20 +53,17 @@
                 const newIsStart = isStart ?? currentSelected.isStart;
                 const newIsEnd = isEnd ?? currentSelected.isEnd;
 
-                // Reset the node's type, the engine sets the new one below
+                // Update the node's name and clear its flags through the engine
+                // so DFA.startState stays in sync when demoting a start state.
                 ProjectClass.nodes.set(currentId, {
                     ...currentSelected,
                     value: name ?? currentSelected.value,
-                    isStart: false,
-                    isEnd: false,
                 });
+                ProjectClass.engine.setIntermediate(currentId);
 
                 // Set New State Types
                 if (newIsStart) ProjectClass.engine.setStart(currentId);
                 if (newIsEnd) ProjectClass.engine.setEnd(currentId);
-                if (!newIsStart && !newIsEnd) {
-                    ProjectClass.engine.setIntermediate(currentId);
-                }
             }
 
             // The color picker gives #rrggbb, add the transparency the nodes are drawn with

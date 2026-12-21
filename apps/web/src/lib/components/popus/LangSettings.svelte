@@ -18,6 +18,16 @@
 
     let alphabetInput: string = $state("");
 
+    // Pre-populate with existing alphabets whenever the popup opens
+    $effect(() => {
+        if (
+            secondary_stores.show_lang_settings &&
+            ProjectClass.engine instanceof DFA
+        ) {
+            alphabetInput = ProjectClass.engine.getAlphabets().join(", ");
+        }
+    });
+
     /**
      * Close the popup window
      */
@@ -29,19 +39,38 @@
      * Collects language alphabets as comma seperated values
      */
     function collectLanguageAlphabets() {
-        const alphabets = alphabetInput.split(",").map((alph) => alph.trim());
+        const alphabets = Array.from(
+            new Set(
+                alphabetInput
+                    .split(",")
+                    .map((alph) => alph.trim())
+                    .filter((alph) => alph.length > 0)
+            )
+        );
 
-        if (alphabets.join("").length === 0) {
+        if (alphabets.length === 0) {
             secondary_stores.openAlert(
                 "info",
                 "You have to enter atleast one alphabet!"
             );
-        } else if (ProjectClass.engine instanceof DFA) {
-            // First clear all alphabets
-            ProjectClass.engine.removeAlphabets(
-                ...ProjectClass.engine.getAlphabets()
+            return;
+        }
+
+        if (ProjectClass.engine instanceof DFA) {
+            const existing = ProjectClass.engine.getAlphabets();
+            const nextSet = new Set(alphabets);
+            const removed = existing.filter((alph) => !nextSet.has(alph));
+            const added = alphabets.filter(
+                (alph) => !existing.includes(alph)
             );
-            ProjectClass.engine.addAlphabets(...alphabets);
+
+            if (removed.length > 0) {
+                ProjectClass.engine.removeAlphabets(...removed);
+                ProjectClass.syncTrPropStore();
+            }
+            if (added.length > 0) {
+                ProjectClass.engine.addAlphabets(...added);
+            }
         }
 
         handleCancel();

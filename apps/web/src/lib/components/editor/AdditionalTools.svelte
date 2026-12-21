@@ -15,6 +15,29 @@
     function openStringValidator() {
         secondary_stores.show_string_validator = true;
     }
+
+    function openRegexToDFA() {
+        secondary_stores.show_regex_to_dfa = true;
+    }
+
+    function getRegex() {
+        if ("toRegex" in ProjectClass.engine) {
+            try {
+                const regex = ProjectClass.engine.toRegex();
+                secondary_stores.openAlert(
+                    "info",
+                    "Regular Expression of your DFA: " + regex
+                );
+            } catch (e) {
+                secondary_stores.openAlert(
+                    "info",
+                    e instanceof Error
+                        ? e.message
+                        : "Could not generate a regular expression from this DFA."
+                );
+            }
+        }
+    }
 </script>
 
 <DropdownMenu.Root>
@@ -34,6 +57,18 @@
                     class="px-4 py-2 my-0.5"
                     onclick={() => ProjectClass.minimizeMachine()}
                     >Minimize a DFA</DropdownMenu.Item>
+            {/if}
+
+            {#if "toRegex" in ProjectClass.engine}
+                <DropdownMenu.Item class="px-4 py-2 my-0.5" onclick={getRegex}
+                    >Regular Expression from DFA</DropdownMenu.Item>
+            {/if}
+
+            {#if "fromRegex" in ProjectClass.engine}
+                <DropdownMenu.Item
+                    class="px-4 py-2 my-0.5"
+                    onclick={openRegexToDFA}
+                    >DFA from Regular Expression</DropdownMenu.Item>
             {/if}
         </DropdownMenu.Group>
     </DropdownMenu.Content>

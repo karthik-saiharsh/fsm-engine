@@ -29,12 +29,17 @@
     import LangSettings from "./popus/LangSettings.svelte";
     import CustomAlert from "./popus/CustomAlert.svelte";
     import StringValidator from "./popus/StringValidator.svelte";
+    import RegexToDFA from "./popus/RegexToDFA.svelte";
     /******** COMPONENT IMPORTS ********/
 
     /****** BACKEND IMPORTS ******/
     import secondary_stores from "../brain/extras.svelte";
     import ProjectClass from "../brain/store.svelte";
-    import type { LabelDraw, TransitionDraw } from "../brain/types";
+    import {
+        DockModes,
+        type LabelDraw,
+        type TransitionDraw,
+    } from "../brain/types";
     import { zoomStage } from "../brain/zoom";
 
     const defaultLook = ProjectClass.defaultNodeLook;
@@ -50,6 +55,25 @@
     let height: number = $state(0); // Width of Konav Stage
     let startAngle: number = $state(Math.PI); // Store rotation angle for the single start state arrow
     let stage: ReturnType<typeof Stage> | undefined = $state(); // Konva Stage
+    let isDraggingStage: boolean = $state(false);
+    let stageOffset = $state({ x: 0, y: 0 });
+    const isPanMode = $derived(ProjectClass.current_mode === DockModes.PAN);
+
+    $effect(() => {
+        if (!isPanMode) isDraggingStage = false;
+
+        const cursor = isPanMode
+            ? isDraggingStage
+                ? "grabbing"
+                : "grab"
+            : "";
+
+        const konvaStage = stage?.node;
+        if (!konvaStage) return;
+
+        konvaStage.container().style.cursor = cursor;
+        konvaStage.content.style.cursor = cursor;
+    });
     /******** REACTIVE VARIABLES ********/
 
     /********* FUNCTIONS *********/
@@ -131,6 +155,7 @@
         const zoomIn = (e.evt.deltaY > 0) !== e.evt.ctrlKey;
 
         zoomStage(stage.node, pointer, zoomIn, 1.01);
+        stageOffset = { x: stage.node.x(), y: stage.node.y() };
     }
 
     /** A node's name shortened so that it fits inside the node */
@@ -200,12 +225,29 @@
     <TopBar />
     <div
         id="body"
+        data-pan={isPanMode}
+        data-dragging={isDraggingStage}
         bind:clientWidth={width}
         bind:clientHeight={height}
+        style:background-position={secondary_stores.grid_shown
+            ? `${stageOffset.x}px ${stageOffset.y}px`
+            : undefined}
         class="w-full flex-1 h-screen bg-card">
         <Stage
             {width}
             {height}
+            draggable={isPanMode}
+            ondragstart={(e) => {
+                if (e.target === stage?.node) isDraggingStage = true;
+            }}
+            ondragmove={(e) => {
+                if (e.target === stage?.node) {
+                    stageOffset = { x: e.target.x(), y: e.target.y() };
+                }
+            }}
+            ondragend={(e) => {
+                if (e.target === stage?.node) isDraggingStage = false;
+            }}
             onclick={(e) => {
                 // Call only if left click
                 if (e.evt.button === 0) {
@@ -226,7 +268,7 @@
                         }}
                         x={props?.x}
                         y={props?.y}
-                        draggable
+                        draggable={!isPanMode}
                         ondragmove={(e) => ProjectClass.onNodeDrag(e, id)}>
                         <Circle
                             {radius}
@@ -262,13 +304,13 @@
                                 stroke={nodeStroke}
                                 strokeWidth={2}
                                 tension={0}
-                                draggable
+                                draggable={!isPanMode}
                                 ondragmove={(e) => {
                                     e.target.x(0);
                                     e.target.y(0);
                                     const stage = e.target.getStage();
                                     const pointerPos =
-                                        stage?.getPointerPosition();
+                                        stage?.getRelativePointerPosition();
                                     const group = e.target.getParent();
                                     if (pointerPos && group) {
                                         const dx = pointerPos.x - group.x();
@@ -344,12 +386,25 @@
 <LangSettings />
 <CustomAlert />
 <StringValidator />
+<RegexToDFA />
 <!-- Additional Overlays and Popup Windows -->
 
 <!-- Options Dock -->
 <Dock {stage} />
 <SaveDialog {stage} />
 <!-- Options Dock -->
+
+<style>
+    :global(#body[data-pan="true"]),
+    :global(#body[data-pan="true"] *) {
+        cursor: grab !important;
+    }
+
+    :global(#body[data-pan="true"][data-dragging="true"]),
+    :global(#body[data-pan="true"][data-dragging="true"] *) {
+        cursor: grabbing !important;
+    }
+</style>
 
 {#if secondary_stores.grid_shown && ProjectClass.theme === "dark"}
     <style>

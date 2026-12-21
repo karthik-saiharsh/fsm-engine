@@ -36,6 +36,7 @@ export enum DockModes {
     ADD,
     REMOVE,
     CONNECT,
+    PAN,
 }
 
 export type FrontendProjectData = {
