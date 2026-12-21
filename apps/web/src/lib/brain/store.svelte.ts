@@ -188,10 +188,18 @@ class Project {
             try {
                 const data = JSON.parse(await file.text()) as ProjectData;
 
+                const targetType = data.backend.type;
+                if (targetType === EngineTypes.DFA) {
+                    this.engine = new DFA(data.backend.name);
+                } else {
+                    this.engine = new FSMEngine(data.backend.name);
+                }
+                this.bindEngineStores();
                 this.engine.loadProject(data.backend);
 
                 this.project_details = {
                     ...data.frontend.project_details,
+                    type: targetType,
                 };
                 this.theme = data.frontend.theme;
 
@@ -208,6 +216,12 @@ class Project {
                 // Keep UI + look-and-feel stores aligned with engine maps after load.
                 this.syncNodePropStore();
                 this.syncTrPropStore();
+
+                // Reset transient selection state from any previous project
+                secondary_stores.deleted_state_names = [];
+                secondary_stores.current_select = null;
+                secondary_stores.current_tr = null;
+                secondary_stores.from_node = null;
 
                 document
                     .getElementById("body")
@@ -469,26 +483,10 @@ class Project {
     }
 
     /**
-     * Replaces the machine by the smallest one that accepts the same language.
-     * The minimized machine has brand new states, so their look is rebuilt and
-     * the layout is calculated again.
+     * Rebuilds visual properties and resets transient UI selection after an
+     * in-place engine operation replaces all states and transitions with new ids.
      */
-    minimizeMachine() {
-        if (!("minimize" in this.engine)) return;
-
-        try {
-            this.engine.minimize(true);
-        } catch (error) {
-            secondary_stores.openAlert(
-                "info",
-                error instanceof Error
-                    ? error.message
-                    : "Could not minimize the machine."
-            );
-            return;
-        }
-
-        // The old states are gone, so everything keyed by their ids is out of date
+    private rebuildVisualState() {
         secondary_stores.deleted_state_names = [];
         secondary_stores.current_select = null;
         secondary_stores.current_tr = null;
@@ -509,6 +507,57 @@ class Project {
         }
 
         this.autoLayout();
+    }
+
+    /**
+     * Replaces the machine by the smallest one that accepts the same language.
+     * The minimized machine has brand new states, so their look is rebuilt and
+     * the layout is calculated again.
+     */
+    minimizeMachine() {
+        if (!("minimize" in this.engine)) return;
+
+        try {
+            this.engine.minimize(true);
+        } catch (error) {
+            secondary_stores.openAlert(
+                "info",
+                error instanceof Error
+                    ? error.message
+                    : "Could not minimize the machine."
+            );
+            return;
+        }
+
+        this.rebuildVisualState();
+    }
+
+    /**
+     * Replaces the current DFA with the minimized DFA that accepts `regex`.
+     * Returns any error message so the caller popup can display it inline.
+     */
+    buildFromRegex(regex: string): { success: boolean; error: string | null } {
+        if (!("fromRegex" in this.engine)) {
+            return {
+                success: false,
+                error: "Regular expression conversion is only available in DFA mode.",
+            };
+        }
+
+        try {
+            this.engine.fromRegex(regex, true);
+        } catch (error) {
+            return {
+                success: false,
+                error:
+                    error instanceof Error
+                        ? error.message
+                        : "Could not build a DFA from that regular expression.",
+            };
+        }
+
+        this.rebuildVisualState();
+        return { success: true, error: null };
     }
 
     /**
@@ -545,7 +594,10 @@ class Project {
         this.newProject(); // Create a new Project
 
         this.project_details.type = projType;
-        this.engine = new DFA(this.project_details.name);
+        this.engine =
+            projType === EngineTypes.DFA
+                ? new DFA(this.project_details.name)
+                : new FSMEngine(this.project_details.name);
         this.bindEngineStores();
 
         // Open Machine Settings Window if not in FREE mode

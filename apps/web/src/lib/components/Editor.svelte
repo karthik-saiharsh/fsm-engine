@@ -29,6 +29,7 @@
     import LangSettings from "./popus/LangSettings.svelte";
     import CustomAlert from "./popus/CustomAlert.svelte";
     import StringValidator from "./popus/StringValidator.svelte";
+    import RegexToDFA from "./popus/RegexToDFA.svelte";
     /******** COMPONENT IMPORTS ********/
 
     /****** BACKEND IMPORTS ******/
@@ -344,6 +345,7 @@
 <LangSettings />
 <CustomAlert />
 <StringValidator />
+<RegexToDFA />
 <!-- Additional Overlays and Popup Windows -->
 
 <!-- Options Dock -->

@@ -32,8 +32,18 @@
 
         if (id !== null && label !== undefined) {
             if ("editLabel" in ProjectClass.engine) {
-                // Use the Engine provided editLabel Method for non Free Style State Machines
-                ProjectClass.engine.editLabel(id, label, true);
+                try {
+                    // Use the Engine provided editLabel Method for non Free Style State Machines
+                    ProjectClass.engine.editLabel(id, label, true);
+                } catch (error) {
+                    secondary_stores.openAlert(
+                        "info",
+                        error instanceof Error
+                            ? error.message
+                            : "Could not update the transition label."
+                    );
+                    return;
+                }
             } else {
                 // And for FreeStyle, simple edit the label in place
                 transitions.set(id, { ...transitions.get(id)!, on: label });

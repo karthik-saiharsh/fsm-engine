@@ -56,6 +56,9 @@ class SecondaryStores {
     // String Validator Popup Window
     show_string_validator = $state(false);
 
+    // Regex to DFA Popup Window
+    show_regex_to_dfa = $state(false);
+
     // Custom Alert Window
     alert_popup: AlertParams = $state({
         visible: false,
