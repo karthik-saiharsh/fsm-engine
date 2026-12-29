@@ -3,7 +3,7 @@ title: Types & Enums
 description: Shared TypeScript types and enums exported by @fsm/engine.
 ---
 
-Defined in `packages/engine/utils/types.ts` (and `DFAProjectData` in `packages/engine/DFA.ts`). All are re-exported from `@fsm/engine`.
+Defined in `packages/engine/utils/types.ts` (with `DFAProjectData` in `packages/engine/DFA.ts`, and `EPSILON`, `NFAProjectData`, and `NFAValidationResult` in `packages/engine/NFA.ts`). All are re-exported from `@fsm/engine`.
 
 ## `EngineTypes`
 
@@ -13,7 +13,7 @@ export enum EngineTypes {
     FREE, // 0
     /** Deterministic Finite Automaton. */
     DFA, // 1
-    /** Non-deterministic Finite Automaton (reserved; not yet implemented). */
+    /** Non-deterministic Finite Automaton. */
     NFA, // 2
 }
 ```
@@ -76,3 +76,37 @@ export type DFAProjectData = ReturnType<FSMEngine["saveProject"]> & {
 ```
 
 `languageAlphabet` and `startState` are optional so older project snapshots created before they were persisted can still be loaded and repaired automatically.
+
+## `EPSILON`
+
+```ts
+export const EPSILON: string = "ε";
+```
+
+Canonical symbol used for empty (epsilon) transitions in `NFA`.
+
+## `NFAProjectData`
+
+Serialized format returned by `NFA.saveProject()` and accepted by `NFA.loadProject()`.
+
+```ts
+export type NFAProjectData = ReturnType<FSMEngine["saveProject"]> & {
+    languageAlphabet?: string[];
+    startState?: number | undefined;
+};
+```
+
+When restoring older snapshots without `languageAlphabet`, `NFA.loadProject()` infers symbols from existing transitions while excluding `EPSILON`.
+
+## `NFAValidationResult`
+
+Returned by `NFA.validateString()`.
+
+```ts
+export interface NFAValidationResult {
+    steps: number[][];
+    acceptingPath: number[] | null;
+    str: string;
+    accepted: boolean;
+}
+```

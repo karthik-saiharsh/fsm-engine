@@ -13,6 +13,7 @@
     import Button from "../ui/button/button.svelte";
     import { Wind } from "@lucide/svelte";
     import { downloadFromUrl } from "../../brain/download";
+    import { DFA, EngineTypes, EPSILON, NFA } from "@fsm/engine";
 
     // The table is only built while its window is open
     const table = $derived(
@@ -21,6 +22,26 @@
             : null
     );
 
+    // Include configured alphabets (and ε in NFA mode) even before transitions are drawn
+    const displayAlphabets = $derived.by(() => {
+        void secondary_stores.alphabet_version;
+        if (!table) return [];
+
+        const set = new Set<string>(table.alphabets);
+        if (
+            ProjectClass.engine instanceof DFA ||
+            ProjectClass.engine instanceof NFA
+        ) {
+            for (const alph of ProjectClass.engine.getAlphabets()) {
+                set.add(alph);
+            }
+        }
+        if (ProjectClass.project_details.type === EngineTypes.NFA) {
+            set.add(EPSILON);
+        }
+        return Array.from(set);
+    });
+
     /**
      * Given a node Id, get the name of the node
      * @param id id of the node
@@ -28,6 +49,7 @@
     function getNodeName(id: number): string {
         const node = ProjectClass.nodes.get(id);
         if (node) {
+            if (node.isStart && node.isEnd) return node.value + "(S)(E)";
             if (node.isStart) return node.value + "(S)";
             if (node.isEnd) return node.value + "(E)";
             return node.value;
@@ -44,7 +66,8 @@
      */
     function getCell(id: number, alphabet: string): string {
         const targets = table?.table.get(id)?.get(alphabet);
-        return targets?.map(getNodeName).join(",") ?? "-";
+        if (!targets || targets.length === 0) return "-";
+        return targets.map(getNodeName).join(", ");
     }
 
     /**
@@ -54,7 +77,7 @@
         const csvData: string = ProjectClass.engine.getTransitionTableCSV();
 
         downloadFromUrl(
-            "data:text/json;charset=utf-8," + encodeURIComponent(csvData),
+            "data:text/csv;charset=utf-8," + encodeURIComponent(csvData),
             ProjectClass.project_details.name + ".csv"
         );
     }
@@ -68,18 +91,18 @@
 </script>
 
 <Window
-    win_dim={{ width: 500, height: 200 }}
+    win_dim={{ width: 520, height: 300 }}
     title="Transition Table"
     is_shown={secondary_stores.show_transition_table}
     {closeWindow}>
     <div class="flex flex-col gap-5 justify-evenly items-center w-full h-full">
-        {#if table && table.table.size > 0 && table.alphabets.size > 0}
-            <table>
+        {#if table && table.table.size > 0 && displayAlphabets.length > 0}
+            <table class="w-full">
                 <thead>
                     <tr>
                         <th>State\Alphabets</th>
 
-                        {#each table.alphabets as alph}
+                        {#each displayAlphabets as alph}
                             <th>{alph}</th>
                         {/each}
                     </tr>
@@ -89,7 +112,7 @@
                         <tr>
                             <td class="font-bold">{getNodeName(state)}</td>
 
-                            {#each table.alphabets as alph}
+                            {#each displayAlphabets as alph}
                                 <td>{getCell(state, alph)}</td>
                             {/each}
                         </tr>

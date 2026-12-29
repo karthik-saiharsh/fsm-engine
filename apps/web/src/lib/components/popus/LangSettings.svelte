@@ -14,15 +14,20 @@
     import { CircleCheck, CircleX } from "@lucide/svelte";
     import secondary_stores from "../../brain/extras.svelte";
     import ProjectClass from "../../brain/store.svelte";
-    import { DFA, EngineTypes } from "@fsm/engine";
+    import { DFA, EngineTypes, EPSILON, NFA } from "@fsm/engine";
 
     let alphabetInput: string = $state("");
+
+    const isNFA = $derived(
+        ProjectClass.project_details.type === EngineTypes.NFA
+    );
 
     // Pre-populate with existing alphabets whenever the popup opens
     $effect(() => {
         if (
             secondary_stores.show_lang_settings &&
-            ProjectClass.engine instanceof DFA
+            (ProjectClass.engine instanceof DFA ||
+                ProjectClass.engine instanceof NFA)
         ) {
             alphabetInput = ProjectClass.engine.getAlphabets().join(", ");
         }
@@ -39,7 +44,7 @@
      * Collects language alphabets as comma seperated values
      */
     function collectLanguageAlphabets() {
-        const alphabets = Array.from(
+        const raw = Array.from(
             new Set(
                 alphabetInput
                     .split(",")
@@ -47,8 +52,11 @@
                     .filter((alph) => alph.length > 0)
             )
         );
+        const alphabets = isNFA
+            ? raw.filter((alph) => alph !== EPSILON)
+            : raw;
 
-        if (alphabets.length === 0) {
+        if (!isNFA && alphabets.length === 0) {
             secondary_stores.openAlert(
                 "info",
                 "You have to enter atleast one alphabet!"
@@ -56,20 +64,34 @@
             return;
         }
 
-        if (ProjectClass.engine instanceof DFA) {
-            const existing = ProjectClass.engine.getAlphabets();
-            const nextSet = new Set(alphabets);
-            const removed = existing.filter((alph) => !nextSet.has(alph));
-            const added = alphabets.filter(
-                (alph) => !existing.includes(alph)
-            );
+        if (
+            ProjectClass.engine instanceof DFA ||
+            ProjectClass.engine instanceof NFA
+        ) {
+            try {
+                const existing = ProjectClass.engine.getAlphabets();
+                const nextSet = new Set(alphabets);
+                const removed = existing.filter((alph) => !nextSet.has(alph));
+                const added = alphabets.filter(
+                    (alph) => !existing.includes(alph)
+                );
 
-            if (removed.length > 0) {
-                ProjectClass.engine.removeAlphabets(...removed);
-                ProjectClass.syncTrPropStore();
-            }
-            if (added.length > 0) {
-                ProjectClass.engine.addAlphabets(...added);
+                if (removed.length > 0) {
+                    ProjectClass.engine.removeAlphabets(...removed);
+                    ProjectClass.syncTrPropStore();
+                }
+                if (added.length > 0) {
+                    ProjectClass.engine.addAlphabets(...added);
+                }
+                secondary_stores.alphabet_version++;
+            } catch (error) {
+                secondary_stores.openAlert(
+                    "info",
+                    error instanceof Error
+                        ? error.message
+                        : "Could not update language alphabets."
+                );
+                return;
             }
         }
 
@@ -91,7 +113,16 @@
                 id="name"
                 type="text"
                 placeholder="Enter Comma Seperated Alphabets..."
-                bind:value={alphabetInput} />
+                bind:value={alphabetInput}
+                onkeydown={(e: KeyboardEvent) => {
+                    if (e.key === "Enter") collectLanguageAlphabets();
+                }} />
+            {#if isNFA}
+                <p class="text-xs text-muted-foreground">
+                    Epsilon ({EPSILON}) is available by default for NFA
+                    transitions and will be appended alongside these alphabets.
+                </p>
+            {/if}
         </span>
 
         {#snippet footer()}

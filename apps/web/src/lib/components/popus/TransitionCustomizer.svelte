@@ -14,11 +14,28 @@
     import Input from "../ui/input/input.svelte";
     import { CircleCheck, CircleX } from "@lucide/svelte";
     import secondary_stores from "../../brain/extras.svelte";
-    import { DFA } from "@fsm/engine";
+    import { DFA, EPSILON, NFA } from "@fsm/engine";
 
     let label = $state<undefined | string>(undefined);
 
     const transitions = ProjectClass.transitions;
+
+    const availableAlphabets = $derived.by(() => {
+        // Subscribe to alphabet changes so newly added symbols appear immediately
+        void secondary_stores.alphabet_version;
+        if (!ProjectClass.togglers.show_tr_customizer) return [];
+        if (ProjectClass.engine instanceof DFA) {
+            return ProjectClass.engine.getAlphabets();
+        }
+        if (ProjectClass.engine instanceof NFA) {
+            return [...ProjectClass.engine.getAlphabets(), EPSILON];
+        }
+        return [];
+    });
+
+    const isRestricted = $derived(
+        ProjectClass.engine instanceof DFA || ProjectClass.engine instanceof NFA
+    );
 
     // Start from the label of the transition being edited each time the popup opens
     $effect(() => {
@@ -31,10 +48,21 @@
         const id = secondary_stores.current_tr;
 
         if (id !== null && label !== undefined) {
-            if ("editLabel" in ProjectClass.engine) {
+            if (ProjectClass.engine instanceof DFA) {
                 try {
-                    // Use the Engine provided editLabel Method for non Free Style State Machines
                     ProjectClass.engine.editLabel(id, label, true);
+                } catch (error) {
+                    secondary_stores.openAlert(
+                        "info",
+                        error instanceof Error
+                            ? error.message
+                            : "Could not update the transition label."
+                    );
+                    return;
+                }
+            } else if (ProjectClass.engine instanceof NFA) {
+                try {
+                    ProjectClass.engine.editLabel(id, label);
                 } catch (error) {
                     secondary_stores.openAlert(
                         "info",
@@ -64,16 +92,16 @@
         title="Transition Properties"
         description="Change Transition Label"
         onClose={handleCancel}>
-        {#if ProjectClass.engine instanceof DFA}
+        {#if isRestricted}
             <!-- If not in free style, then there is a restriction on the language alphabets -->
-            <!-- Only show the available alphabets to pick from -->
+            <!-- Only show the available alphabets (plus ε for NFA) to pick from -->
 
             <p class="font-bold text-base">
                 Choose Alphabet for this transition
             </p>
 
             <div class="w-85 h-max-50 overflow-scroll flex flex-wrap gap-5">
-                {#each ProjectClass.engine.languageAlphabet as alph}
+                {#each availableAlphabets as alph}
                     <Button
                         onclick={() => (label = alph)}
                         variant={label === alph ? "default" : "outline"}

@@ -7,7 +7,9 @@
 import {
     DFA,
     EngineTypes,
+    EPSILON,
     FSMEngine,
+    NFA,
     type State,
     type Transition,
 } from "@fsm/engine";
@@ -73,7 +75,7 @@ class Project {
     /****** STATE MACHINE VARIABLES ******/
 
     /****** BACKEND CLASSES ******/
-    engine: FSMEngine | DFA; // The backend FSM Engine Class
+    engine: FSMEngine | DFA | NFA; // The backend FSM Engine Class
     /****** BACKEND CLASSES ******/
 
     /**
@@ -191,11 +193,14 @@ class Project {
                 const targetType = data.backend.type;
                 if (targetType === EngineTypes.DFA) {
                     this.engine = new DFA(data.backend.name);
+                } else if (targetType === EngineTypes.NFA) {
+                    this.engine = new NFA(data.backend.name);
                 } else {
                     this.engine = new FSMEngine(data.backend.name);
                 }
                 this.bindEngineStores();
                 this.engine.loadProject(data.backend);
+                secondary_stores.alphabet_version++;
 
                 this.project_details = {
                     ...data.frontend.project_details,
@@ -370,10 +375,7 @@ class Project {
 
         let trId: number;
 
-        /**
-         * If not in Free Style mode, first add a transition automatically, then let user change the alphabet
-         */
-        if ("addAutoTransition" in this.engine) {
+        if (this.engine instanceof DFA) {
             const result = this.engine.addAutoTransition(from, id);
 
             if (!result.success) {
@@ -382,6 +384,30 @@ class Project {
                 return;
             }
             trId = result.tr_id!;
+        } else if (this.engine instanceof NFA) {
+            const candidateLabels = [EPSILON, ...this.engine.getAlphabets()];
+            const existingOnPair = new Set<string>();
+            for (const tr of this.transitions.values()) {
+                if (tr.from === from && tr.to === id) {
+                    existingOnPair.add(tr.on);
+                }
+            }
+
+            const chosen = candidateLabels.find(
+                (label) => !existingOnPair.has(label)
+            );
+            if (chosen === undefined) {
+                const fromName = this.nodes.get(from)?.value ?? String(from);
+                const toName = this.nodes.get(id)?.value ?? String(id);
+                secondary_stores.openAlert(
+                    "info",
+                    `A transition from ${fromName} to ${toName} already exists for every alphabet symbol (including ${EPSILON}).`
+                );
+                secondary_stores.from_node = null;
+                return;
+            }
+
+            trId = this.engine.addTransition(from, id, chosen);
         } else {
             trId = this.engine.addTransition(from, id, "...");
         }
@@ -537,6 +563,40 @@ class Project {
     }
 
     /**
+     * Converts the current NFA into an equivalent complete DFA and switches
+     * the editor's active machine type from NFA to DFA automatically.
+     */
+    convertNFAToDFA() {
+        if (!(this.engine instanceof NFA)) return;
+
+        let dfa: DFA;
+        try {
+            dfa = this.engine.toDFA();
+        } catch (error) {
+            secondary_stores.openAlert(
+                "info",
+                error instanceof Error
+                    ? error.message
+                    : "Could not convert the NFA to a DFA."
+            );
+            return;
+        }
+
+        // Capture the freshly generated DFA before rebinding to the UI's SvelteMaps
+        const snapshot = dfa.saveProject();
+        this.engine = dfa;
+        this.bindEngineStores();
+        this.engine.loadProject(snapshot);
+
+        this.project_details = {
+            ...this.project_details,
+            type: EngineTypes.DFA,
+        };
+        secondary_stores.alphabet_version++;
+        this.rebuildVisualState();
+    }
+
+    /**
      * Replaces the current DFA with the minimized DFA that accepts `regex`.
      * Returns any error message so the caller popup can display it inline.
      */
@@ -598,11 +658,15 @@ class Project {
         this.newProject(); // Create a new Project
 
         this.project_details.type = projType;
-        this.engine =
-            projType === EngineTypes.DFA
-                ? new DFA(this.project_details.name)
-                : new FSMEngine(this.project_details.name);
+        if (projType === EngineTypes.DFA) {
+            this.engine = new DFA(this.project_details.name);
+        } else if (projType === EngineTypes.NFA) {
+            this.engine = new NFA(this.project_details.name);
+        } else {
+            this.engine = new FSMEngine(this.project_details.name);
+        }
         this.bindEngineStores();
+        secondary_stores.alphabet_version++;
 
         // Open Machine Settings Window if not in FREE mode
         if (projType !== EngineTypes.FREE) {

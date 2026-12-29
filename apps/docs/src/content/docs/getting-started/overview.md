@@ -9,7 +9,7 @@ description: Architecture, packages, and current feature status of FSM Engine.
 
 | Workspace         | Package       | Purpose                                                                                                                  |
 | ----------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `packages/engine` | `@fsm/engine` | Headless TypeScript library implementing `FSMEngine`, `DFA`, and shared types. Zero DOM dependencies.                    |
+| `packages/engine` | `@fsm/engine` | Headless TypeScript library implementing `FSMEngine`, `DFA`, `NFA`, and shared types. Zero DOM dependencies.             |
 | `apps/web`        | `web`         | Interactive visual editor built with Svelte 5 (Runes), Konva (`svelte-konva`), Tailwind CSS 4, shadcn-svelte, and Dagre. |
 | `apps/docs`       | `docs`        | This documentation site, built with Astro and Starlight.                                                                 |
 
@@ -24,23 +24,25 @@ Visual-only data (coordinates, radii, colors, stroke widths) lives in separate `
 ### Machine types
 
 - **Free Style (`EngineTypes.FREE`)** — Available in both `@fsm/engine` (`FSMEngine`) and the web editor. No restrictions on transition labels or determinism.
-- **DFA (`EngineTypes.DFA`)** — Available in both `@fsm/engine` (`DFA`) and the web editor. Enforces language alphabets and determinism, and supports string validation, minimization, and regex conversion.
-- **NFA (`EngineTypes.NFA`)** — Defined in the `EngineTypes` enum and shown in the editor's Machine Picker, but **not yet implemented**.
+- **DFA (`EngineTypes.DFA`)** — Available in both `@fsm/engine` (`DFA`) and the web editor. Enforces language alphabets and determinism, and supports string validation, minimization, and regex conversion in both directions.
+- **NFA (`EngineTypes.NFA`)** — Available in both `@fsm/engine` (`NFA`) and the web editor. Supports non-deterministic transitions, default epsilon (`ε`) transitions, ε-closure computation, string validation, in-place simplification/minimization, and subset-construction conversion to a `DFA`.
 - **PDA, NPDA, Moore, Mealy, Turing** — Listed in the editor's Machine Picker as planned; selecting them currently shows an informational alert.
 
 ### Implemented capabilities
 
 - Create, rename, color, and delete states (Start, Intermediate, End)
 - Add, relabel, and delete directed transitions including self-loops
+- Interactive canvas with **Pan** (`grab`/`grabbing` cursor + moving grid), **Zoom**, drag-to-reposition, and Dagre auto layout
 - Recycled numeric IDs via min-heap (`min-heap-typed`) in `@fsm/engine`
 - DFA alphabet management and deterministic transition enforcement
-- DFA string validation with full step-by-step path tracing
+- NFA alphabet management (with `ε` available by default) and non-deterministic / ε-transitions
+- Unified string validation window for DFAs and NFAs with color-coded Accepted/Rejected status, step-by-step configuration trace, and accepting path
 - DFA minimization (unreachable state removal + partition refinement)
-- DFA to regular expression conversion via state elimination (`toRegex()`)
-- Regular expression to minimized DFA conversion via Thompson's construction + subset construction (`fromRegex()` — currently exposed in `@fsm/engine`, not yet wired to a web UI dialog)
-- Transition table generation and CSV export
-- One-click Dagre left-to-right auto layout with smooth easing animation
-- `.fsm` JSON project save/load and PNG canvas export at 1x, 2x, or 3x resolution
+- NFA simplification/minimization in place (ε-elimination, unreachable/dead state removal, forward bisimulation)
+- NFA to DFA subset construction (automatically switches the web editor to DFA mode)
+- DFA ↔ regular expression conversion in both `@fsm/engine` and the web editor (`toRegex()` and `fromRegex()`)
+- Transition table generation (including configured alphabets, `ε` column in NFA mode, and multi-target cells) and CSV export
+- `.fsm` JSON project save/load (automatically instantiating the matching `FSMEngine`, `DFA`, or `NFA` class) and PNG canvas export at 1x, 2x, or 3x resolution
 
 ## Tech stack
 

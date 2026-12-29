@@ -33,6 +33,7 @@
             value: "NFA",
             label: "NFA",
             typ: EngineTypes.NFA,
+            available: true,
         },
         {
             value: "PDA",
@@ -81,7 +82,7 @@
         if (!framework.available) {
             secondary_stores.openAlert(
                 "info",
-                "Only Free Style and DFA modes are available for now. I am working on implementing the other machines as well. Hang on, give me some time."
+                "Only Free Style, DFA, and NFA modes are available for now. I am working on implementing the other machines as well. Hang on, give me some time."
             );
             return;
         }
