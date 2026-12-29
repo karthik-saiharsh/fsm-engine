@@ -28,6 +28,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Visual Web Editor', slug: 'guides/web-editor' },
 						{ label: 'Working with DFAs', slug: 'guides/dfa-mode' },
+						{ label: 'Working with NFAs', slug: 'guides/nfa-mode' },
 						{ label: 'Using @fsm/engine', slug: 'guides/using-the-engine' },
 					],
 				},

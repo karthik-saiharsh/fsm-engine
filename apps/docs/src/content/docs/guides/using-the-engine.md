@@ -3,7 +3,7 @@ title: Using @fsm/engine
 description: Programmatic guide for building, querying, validating, minimizing, and serializing state machines with @fsm/engine.
 ---
 
-`@fsm/engine` is a zero-DOM TypeScript library that runs in Bun, Node.js, Deno, or the browser. It exports `FSMEngine`, `DFA`, and the shared types from `packages/engine/index.ts`.
+`@fsm/engine` is a zero-DOM TypeScript library that runs in Bun, Node.js, Deno, or the browser. It exports `FSMEngine`, `DFA`, `NFA`, `EPSILON`, and the shared types from `packages/engine/index.ts`.
 
 ## Building a free-form machine with `FSMEngine`
 
@@ -120,6 +120,54 @@ endsWithAb.validateString("aba"); // { path: [...], str: "aba", accepted: false 
 ```
 
 See the [DFA API Reference](/reference/dfa/) for the complete regex syntax and escaping rules.
+
+## Building, simplifying, and converting an `NFA`
+
+`NFA` extends `FSMEngine` and allows multiple outgoing transitions on the same symbol as well as epsilon (`ε`) transitions.
+
+```ts
+import { NFA, EPSILON } from "@fsm/engine";
+
+// Example: strings ending in "ab"
+const nfa = new NFA("EndsWithAB");
+nfa.addAlphabets("a", "b");
+
+const q0 = nfa.addState("q0");
+const q1 = nfa.addState("q1");
+const q2 = nfa.addState("q2");
+
+nfa.setStart(q0);
+nfa.setEnd(q2);
+
+// Non-determinism: q0 on "a" goes to both q0 and q1
+nfa.addTransition(q0, q0, "a");
+nfa.addTransition(q0, q0, "b");
+nfa.addTransition(q0, q1, "a");
+nfa.addTransition(q1, q2, "b");
+
+// Optional epsilon transition
+nfa.addEpsilonTransition(q0, q1);
+// or: nfa.addTransition(q0, q1, EPSILON);
+
+// Inspect ε-closure
+nfa.getEpsilonClosure(q0); // -> Set { 0, 1 }
+
+// Validate strings (returns active state sets + concrete accepting path)
+const result = nfa.validateString("baab");
+// result.accepted -> true
+// result.steps -> [[0, 1], [0, 1], [0, 1], [0, 1], [0, 1, 2]]
+// result.acceptingPath -> [0, 0, 0, 1, 2] (or shorter path via ε)
+
+// Simplify (minimize) in place or return a new NFA
+const simplified = nfa.minimize();
+nfa.minimize(true);
+
+// Convert to an equivalent complete DFA
+const dfa = nfa.toDFA();
+dfa.validateString("baab").accepted; // -> true
+```
+
+See the [NFA API Reference](/reference/nfa/) for all methods, guarantees, and edge cases.
 
 ## Sharing reactive `Map` stores (UI integration)
 

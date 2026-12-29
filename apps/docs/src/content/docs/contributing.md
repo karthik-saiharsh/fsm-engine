@@ -13,6 +13,7 @@ fsm-engine/
 │   └── engine/                  # @fsm/engine — headless FSM library
 │       ├── FSMEngine.ts         # Base free-form engine
 │       ├── DFA.ts               # DFA subclass (validation, minimize, regex)
+│       ├── NFA.ts               # NFA subclass (ε-transitions, validate, minimize, toDFA)
 │       ├── index.ts             # Public barrel exports
 │       └── utils/types.ts       # EngineTypes, State, Transition, TransitionTable
 ├── apps/
@@ -50,19 +51,18 @@ fsm-engine/
 
 ## Roadmap
 
-- [x] Interactive canvas editor with zoom
+- [x] Interactive canvas editor with pan and zoom
 - [x] Add / Remove / Connect states and transitions (including self-loops)
 - [x] State types: Start, Intermediate, End
 - [x] Project export / import (`.fsm` JSON format)
 - [x] Export canvas as PNG (1x, 2x, 3x)
 - [x] Auto layout (Dagre)
-- [x] DFA string validation with path tracing
-- [x] Transition table generation and CSV export
+- [x] DFA and NFA string validation with path tracing and color-coded status
+- [x] Transition table generation and CSV export (including multi-target NFA cells)
 - [x] DFA minimization
-- [x] DFA to regular expression (`toRegex()`) and regex to DFA (`fromRegex()` in engine)
-- [ ] Web UI dialog for building a DFA from a regular expression
+- [x] DFA ↔ regular expression conversion in engine and web UI (`toRegex()` & `fromRegex()`)
+- [x] NFA engine, web UI, in-place simplification/minimization, and NFA → DFA conversion
 - [ ] Dark / Light theme toggle button in the toolbar
-- [ ] NFA engine and NFA to DFA subset construction
 - [ ] Undo / Redo
 - [ ] Validation hints (unreachable states, dead states)
 - [ ] Keyboard shortcuts and accessibility improvements

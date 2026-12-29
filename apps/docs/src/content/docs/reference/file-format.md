@@ -68,7 +68,7 @@ export type ProjectData = {
                 on: string;
             };
         }>;
-        // Present when saved from a DFA instance:
+        // Present when saved from a DFA or NFA instance:
         languageAlphabet?: string[];
         startState?: number | undefined;
     };
@@ -88,6 +88,7 @@ q1(E),q1(E),q0(S),
 ```
 
 - Start states are suffixed with `(S)`.
-- End states are suffixed with `(E)` (if a state is both start and end, `(S)` takes precedence in `getCsvStateLabel`).
+- End states are suffixed with `(E)` (in the CSV export, `(S)` takes precedence in `getCsvStateLabel`; in the web UI table, a state that is both start and end is displayed as `(S)(E)`).
+- Multi-target cells (such as non-deterministic NFA transitions) are quoted as a single CSV cell (e.g. `"q0(S),q1"`) so column alignment is preserved.
 - Missing transitions are emitted as a single space `" "`.
 - Lines end with a trailing comma and space `, `.

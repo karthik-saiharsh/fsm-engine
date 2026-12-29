@@ -24,20 +24,21 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 
 <CardGrid stagger>
 	<Card title="Interactive Canvas Editor" icon="pencil">
-		Build state diagrams on a Konva-powered canvas with zoom, drag-to-reposition,
-		self-loops, custom state colors, and one-click Dagre auto layout.
+		Build state diagrams on a Konva-powered canvas with pan, zoom,
+		drag-to-reposition, self-loops, custom state colors, and one-click Dagre
+		auto layout.
 	</Card>
 	<Card title="Headless TypeScript Engine" icon="rocket">
 		Use `@fsm/engine` independently in Bun, Node.js, or Deno with zero DOM
-		dependencies — complete with `FSMEngine` and `DFA` classes.
+		dependencies — complete with `FSMEngine`, `DFA`, and `NFA` classes.
 	</Card>
-	<Card title="DFA Analysis & Regex" icon="approve-check">
-		Enforce determinism, validate strings with step-by-step path tracing,
-		minimize DFAs via partition refinement, and convert between DFAs and
-		regular expressions.
+	<Card title="DFA, NFA & Regex Tools" icon="approve-check">
+		Validate strings with color-coded status and accepting paths, minimize
+		DFAs and simplify NFAs in place, convert NFAs to DFAs, and convert
+		between DFAs and regular expressions.
 	</Card>
 	<Card title="Portable Export & Tables" icon="document">
 		Save and load `.fsm` JSON projects, export diagrams as PNG (1x, 2x, 3x),
-		and generate or download transition tables as CSV.
+		and generate or download transition tables as RFC-safe CSV.
 	</Card>
 </CardGrid>

@@ -58,7 +58,7 @@ Protected internal stores: `type` (`EngineTypes`), `nodes` (`Map<number, State>`
 | Method                    | Return type       | Description                                                                                                                                                                                       |
 | ------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `makeTransitionTable()`   | `TransitionTable` | Builds `{ table: Map<number, Map<string, number[]>>, alphabets: Set<string> }` containing every state (including states with no outgoing transitions) and every symbol appearing on a transition. |
-| `getTransitionTableCSV()` | `string`          | Formats the transition table as CSV text, appending `(S)` to start states and `(E)` to end states.                                                                                                |
+| `getTransitionTableCSV()` | `string`          | Formats the transition table as CSV text, appending `(S)` to start states and `(E)` to end states, and quoting multi-target cells (e.g. `"q0(S),q1"`).                                            |
 
 ## Project lifecycle
 
