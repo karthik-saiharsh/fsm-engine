@@ -41,7 +41,7 @@
 
     <p class="text-center font-geist">
         Looking for Documentation and Example Tutorials ? <a
-            href="/"
+            href="https://fsm-engine-docs.vercel.app/"
             class="underline hover:text-blue-200">Click here</a>
     </p>
 
