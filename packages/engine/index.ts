@@ -8,8 +8,7 @@
  * @fileoverview This file just exports all State Machine Classes out
  */
 
-
-
 export * from "./FSMEngine";
-export * from "./DFA"
-export * from "./utils/types"
+export * from "./DFA";
+export * from "./NFA";
+export * from "./utils/types";
