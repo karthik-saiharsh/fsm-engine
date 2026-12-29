@@ -11,6 +11,14 @@
     import Button from "../ui/button/button.svelte";
     import secondary_stores from "../../brain/extras.svelte";
     import ProjectClass from "../../brain/store.svelte";
+    import { EngineTypes } from "@fsm/engine";
+
+    const isDFA = $derived(
+        ProjectClass.project_details.type === EngineTypes.DFA
+    );
+    const isNFA = $derived(
+        ProjectClass.project_details.type === EngineTypes.NFA
+    );
 
     function openStringValidator() {
         secondary_stores.show_string_validator = true;
@@ -52,23 +60,31 @@
                 onclick={openStringValidator}
                 >Validate a String</DropdownMenu.Item>
 
-            {#if "minimize" in ProjectClass.engine}
+            {#if isDFA}
                 <DropdownMenu.Item
                     class="px-4 py-2 my-0.5"
                     onclick={() => ProjectClass.minimizeMachine()}
                     >Minimize a DFA</DropdownMenu.Item>
-            {/if}
 
-            {#if "toRegex" in ProjectClass.engine}
                 <DropdownMenu.Item class="px-4 py-2 my-0.5" onclick={getRegex}
                     >Regular Expression from DFA</DropdownMenu.Item>
-            {/if}
 
-            {#if "fromRegex" in ProjectClass.engine}
                 <DropdownMenu.Item
                     class="px-4 py-2 my-0.5"
                     onclick={openRegexToDFA}
                     >DFA from Regular Expression</DropdownMenu.Item>
+            {/if}
+
+            {#if isNFA}
+                <DropdownMenu.Item
+                    class="px-4 py-2 my-0.5"
+                    onclick={() => ProjectClass.minimizeMachine()}
+                    >Simplify (Minimize) NFA</DropdownMenu.Item>
+
+                <DropdownMenu.Item
+                    class="px-4 py-2 my-0.5"
+                    onclick={() => ProjectClass.convertNFAToDFA()}
+                    >Convert NFA to DFA</DropdownMenu.Item>
             {/if}
         </DropdownMenu.Group>
     </DropdownMenu.Content>

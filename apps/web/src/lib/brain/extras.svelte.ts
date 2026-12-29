@@ -59,6 +59,9 @@ class SecondaryStores {
     // Regex to DFA Popup Window
     show_regex_to_dfa = $state(false);
 
+    // Incremented when an engine's language alphabet changes so derived views stay reactive
+    alphabet_version = $state(0);
+
     // Custom Alert Window
     alert_popup: AlertParams = $state({
         visible: false,

@@ -4,8 +4,12 @@
  * I would prefer it if you provide credits, in case you use my code for your projects :)
  */
 
-import type { EngineTypes } from "@fsm/engine";
-import type { FSMEngine } from "@fsm/engine";
+import type {
+    DFAProjectData,
+    EngineTypes,
+    FSMEngine,
+    NFAProjectData,
+} from "@fsm/engine";
 
 export interface ProjectDetailsType {
     name: string; // Project name
@@ -48,7 +52,10 @@ export type FrontendProjectData = {
 
 export type ProjectData = {
     frontend: FrontendProjectData;
-    backend: ReturnType<FSMEngine["saveProject"]>;
+    backend:
+        | ReturnType<FSMEngine["saveProject"]>
+        | DFAProjectData
+        | NFAProjectData;
 };
 
 export type PartialNodeProps = Partial<NodeProps> & Pick<NodeProps, "x" | "y">;

@@ -497,10 +497,14 @@ export class FSMEngine {
 
             // Check every alphabet from each state
             for (const alph of alphabets) {
-                if (value.has(alph)) {
-                    for (const toState of value.get(alph)!) {
-                        row.push(this.getCsvStateLabel(toState));
-                    }
+                const targets = value.get(alph);
+                if (targets && targets.length > 0) {
+                    const labels = targets.map((toState) =>
+                        this.getCsvStateLabel(toState)
+                    );
+                    row.push(
+                        labels.length > 1 ? `"${labels.join(",")}"` : labels[0]!
+                    );
                 } else {
                     row.push(" ");
                 }
