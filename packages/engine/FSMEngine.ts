@@ -142,9 +142,13 @@ export class FSMEngine {
         const from_state = this.nodes.get(from)!;
         const to_state = this.nodes.get(to)!;
 
-        // Return the transitions that exsit for both nodes
-        const common_trs = this.getAllTransitionIds(from_state).intersection(
-            this.getAllTransitionIds(to_state)
+        if (from === to) {
+            return Array.from(from_state.transitions.self);
+        }
+
+        // Return only transitions directed from `from` to `to`
+        const common_trs = from_state.transitions.outgoing.intersection(
+            to_state.transitions.incoming
         );
 
         return Array.from(common_trs);
@@ -174,7 +178,7 @@ export class FSMEngine {
      * @returns The id of the state (reference value to access this state).
      */
     addState(value: string): number {
-        const id = this.takeFreeId(this.freeIds, this.nodes.size);
+        const id = this.takeFreeId(this.freeIds, this.nodes);
 
         const state: State = {
             id: id,
@@ -248,7 +252,7 @@ export class FSMEngine {
         this.verifyStateExistance(to);
 
         // Add this new transition to store
-        const id = this.takeFreeId(this.freeTrIds, this.transitions.size);
+        const id = this.takeFreeId(this.freeTrIds, this.transitions);
 
         const transition: Transition = {
             id: id,
@@ -415,7 +419,9 @@ export class FSMEngine {
         // Restore Map of transitions
         this.transitions.clear();
         for (const transitionData of projectData.transitions) {
-            this.transitions.set(transitionData.key, transitionData.transition);
+            this.transitions.set(transitionData.key, {
+                ...transitionData.transition,
+            });
         }
     }
 
@@ -488,12 +494,20 @@ export class FSMEngine {
         const { table, alphabets } = this.makeTransitionTable();
 
         // The first row is just all the alphabets
-        result.push(["State \\ Alphabets", ...alphabets, " "].join(","));
+        result.push(
+            [
+                "State \\ Alphabets",
+                ...Array.from(alphabets, (alph) => this.escapeCsvField(alph)),
+                " ",
+            ].join(",")
+        );
 
         // Subsequent rows start with a state(from) and go have other states on an alphabet
         // Check which state a transition goes to from each state
         for (const [key, value] of table) {
-            const row: string[] = [this.getCsvStateLabel(key)];
+            const row: string[] = [
+                this.escapeCsvField(this.getCsvStateLabel(key)),
+            ];
 
             // Check every alphabet from each state
             for (const alph of alphabets) {
@@ -502,9 +516,7 @@ export class FSMEngine {
                     const labels = targets.map((toState) =>
                         this.getCsvStateLabel(toState)
                     );
-                    row.push(
-                        labels.length > 1 ? `"${labels.join(",")}"` : labels[0]!
-                    );
+                    row.push(this.escapeCsvField(labels.join(",")));
                 } else {
                     row.push(" ");
                 }
@@ -530,13 +542,22 @@ export class FSMEngine {
     }
 
     /**
-     * Picks the next id to use: the smallest recycled id if there is one,
-     * otherwise the current size of the map the id is for.
+     * Picks the next unused id: the smallest recycled id not already in `existing`,
+     * otherwise the next available integer starting from `existing.size`.
      * @param freeIds Heap of recycled ids
-     * @param currentSize Size of the map the id will be added to
+     * @param existing Map whose keys must not be overwritten
      */
-    private takeFreeId(freeIds: MinHeap<number>, currentSize: number): number {
-        return freeIds.size > 0 ? freeIds.poll()! : currentSize;
+    private takeFreeId<V>(
+        freeIds: MinHeap<number>,
+        existing: Map<number, V>
+    ): number {
+        while (freeIds.size > 0) {
+            const recycled = freeIds.poll()!;
+            if (!existing.has(recycled)) return recycled;
+        }
+        let next = existing.size;
+        while (existing.has(next)) next++;
+        return next;
     }
 
     /** Forget all recycled state and transition ids */
@@ -551,10 +572,21 @@ export class FSMEngine {
      */
     private getCsvStateLabel(id: number): string {
         const state = this.nodes.get(id);
+        if (!state) return "";
 
-        if (state?.isStart) return state.value + "(S)";
-        if (state?.isEnd) return state.value + "(E)";
-        return state?.value ?? "";
+        return (
+            state.value +
+            (state.isStart ? "(S)" : "") +
+            (state.isEnd ? "(E)" : "")
+        );
+    }
+
+    /** Quote a CSV cell when it contains delimiters, quotes, or line breaks */
+    private escapeCsvField(field: string): string {
+        if (/[",\r\n]/.test(field)) {
+            return `"${field.replace(/"/g, '""')}"`;
+        }
+        return field;
     }
 
     /**
