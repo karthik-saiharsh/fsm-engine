@@ -246,6 +246,7 @@ export class DFA extends FSMEngine {
 
         // get the current transition
         const tr = this.getTransition(id);
+        if (tr.on === newLabel) return;
 
         // Get list of all Outgoing transitions from `from`
         const trs = this.getState(tr.from).transitions.outgoing.union(
@@ -670,7 +671,10 @@ export class DFA extends FSMEngine {
     private verifyStartState() {
         if (this.startState === undefined) {
             throw new Error(`Start State Does not exist`);
-        } else if (!this.getState(this.startState).isStart) {
+        } else if (
+            !this.nodes.has(this.startState) ||
+            !this.getState(this.startState).isStart
+        ) {
             this.startState = undefined;
             throw new Error(`Start State Does not exist`);
         }
